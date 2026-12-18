@@ -56,4 +56,5 @@ SPECIAL_USERS = {
 EXPECTED_PRICES = [29.99, 9.99, 15.99, 49.99, 7.99, 15.99]   # default order (Name A to Z)
 
 # Selenium Settings
-WAIT_TIMEOUT = 7
+WAIT_TIMEOUT = 10
+CHECKOUT_PAGE_TIMEOUT = 15

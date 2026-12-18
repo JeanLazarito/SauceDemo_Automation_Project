@@ -1,5 +1,8 @@
+import logging
+
 from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver import ActionChains
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select, WebDriverWait
@@ -44,9 +47,9 @@ class BasePage:
         return self.wait_until(EC.element_to_be_clickable(locator))
 
     # Wait until the URL matches
-    def wait_for_url(self, url):
+    def wait_for_url(self, url, timeout=WAIT_TIMEOUT):
         try:
-            return self.wait.until(EC.url_to_be(url))
+            return WebDriverWait(self.driver, timeout).until(EC.url_to_be(url))
         except TimeoutException:
             return False
 
@@ -61,15 +64,38 @@ class BasePage:
                 if attempt == 2:
                     raise
 
+    def click_and_wait(self, locator, condition):
+        """Confirm navigation or menu changes after a native click."""
+        self.click(locator)
+        try:
+            return WebDriverWait(self.driver, 3).until(condition)
+        except TimeoutException:
+            # Some Chrome sessions return from click without activating the control.
+            # Only retry when the expected state is still absent.
+            if condition(self.driver):
+                return True
+            logging.getLogger(__name__).warning(
+                "Native click did not change state; retrying via DOM: %s", locator
+            )
+            element = self.wait_for_clickable(locator)
+            self.driver.execute_script("arguments[0].click()", element)
+            return self.wait_until(condition)
+
     # Enter text into an input
     def type_text(self, locator, text):
         self.wait_for_element(locator).send_keys(text)
 
     # Clear an input and enter new text
     def clear_and_type(self, locator, text):
-        element = self.wait_for_element(locator)
-        element.clear()
-        element.send_keys(text)
+        for _ in range(2):
+            element = self.wait_for_element(locator)
+            element.click()
+            element.send_keys(Keys.CONTROL, "a", Keys.NULL, Keys.BACKSPACE)
+            element.send_keys(text)
+            if element.get_property("value") == text:
+                break
+        else:
+            raise TimeoutException(f"Input did not retain the supplied value: {locator}")
         self.pause()
 
     # Read an attribute (e.g. aria-hidden) without waiting for the element to be visible
@@ -116,10 +142,7 @@ class BasePage:
 
     # Get the text of all matching elements
     def get_texts(self, locator):
-        texts = []
-        for e in self.find_elements(locator):
-            texts.append(e.text)
-        return texts
+        return [element.text for element in self.find_elements(locator)]
 
     # Get browser page title
     def get_title(self):

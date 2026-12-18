@@ -14,6 +14,7 @@ def _logout_user(side_menu):
     side_menu.logout()
 
 
+@pytest.mark.regression
 def test_TC_LOGOUT_001_logout_from_application(side_menu):
     _logout_user(side_menu)
 

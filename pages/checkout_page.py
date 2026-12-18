@@ -1,5 +1,7 @@
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
 
+from config.config import CHECKOUT_STEP_TWO_URL
 from pages.base_page import BasePage
 
 
@@ -13,12 +15,19 @@ class CheckoutPage(BasePage):
     CLOSE_ERROR_BTN = (By.CSS_SELECTOR, '[data-test="error-button"]')
 
     def enter_customer_info(self, first_name="", last_name="", postal_code=""):
-        self.clear_and_type(self.FIRST_NAME_FLD, first_name)
-        self.clear_and_type(self.LAST_NAME_FLD, last_name)
-        self.clear_and_type(self.POSTAL_CODE_FLD, postal_code)
+        for field, value in (
+            (self.FIRST_NAME_FLD, first_name),
+            (self.LAST_NAME_FLD, last_name),
+            (self.POSTAL_CODE_FLD, postal_code),
+        ):
+            self.clear_and_type(field, value)
 
     def click_continue(self):
-        self.click(self.CONTINUE_BTN)
+        self.click_and_wait(
+            self.CONTINUE_BTN,
+            EC.any_of(EC.url_to_be(CHECKOUT_STEP_TWO_URL),
+                      EC.visibility_of_element_located(self.ERROR_MSG)),
+        )
 
     def click_cancel(self):
         self.click(self.CANCEL_BTN)

@@ -1,202 +1,121 @@
-# SauceDemo Automation Testing Project
+# SauceDemo Automation Project
 
-## 1. Project Description
+Browser tests for [SauceDemo](https://www.saucedemo.com/) written in Python with Selenium WebDriver and pytest. Page objects hold locators and browser actions. Test modules describe scenarios and assertions.
 
-This project is an automated testing framework for the SauceDemo e-commerce web application. It uses Python, Selenium WebDriver, and Pytest to test application functionality through a web browser.
+## Latest recorded run
 
-The framework follows the Page Object Model (POM) design pattern to separate page-specific locators and actions from test cases.
+The report `reports/all_2026-12-18_23-31-09.html` is the most recent run included with this project.
 
-**Target application:** https://www.saucedemo.com/
+| Outcome | Count |
+| --- | ---: |
+| Passed | 96 |
+| Failed | 3 |
+| Expected failures (XFAIL) | 15 |
+| Unexpected passes (XPASS) | 0 |
+| Skipped or errors | 0 |
+| Reruns | 0 |
+| **Total cases** | **114** |
 
-**Project status:** In progress. Login, authentication, and navigation/shared component tests (`ShoppingCart`, `Footer`, `SideMenu`) have been implemented. The remaining application modules (`inventory`, `cart`, `checkout`, `order`/`complete`, and `logout`) are currently stubbed and will be added as development continues.
+The run took about 6 minutes. Pass rate, counting expected failures in the total: 84.2 percent (96 of 114).
 
-## 2. Project Objectives
+The three failures are the checkout cases TC-CHK-009, TC-CHK-010 and TC-CHK-011. They show that SauceDemo accepts first name, last name or postal code fields that contain only spaces. The 15 expected failures document known defects in the `problem_user`, `error_user` and `visual_user` accounts.
 
-- Automate functional and user-interface tests for SauceDemo.
-- Verify successful and unsuccessful login scenarios.
-- Use reusable page classes and helper functions.
-- Apply Pytest fixtures, parametrization, and assertions.
-- Use explicit waits for reliable browser interactions.
-- Capture screenshots as test evidence where configured.
-- Generate HTML test execution reports.
-- Expand test coverage to the inventory, cart, checkout, order completion, and logout modules.
+## Statement coverage
 
-## 3. Technologies and Tools
+Statement coverage is the share of executable statements in `pages/` and `tests/` that the suite ran. It measures execution, not whether every assertion was meaningful. The figures below are from `SauceDemo_TestCases.csv`, which reports them for the latest run.
 
-- **Python 3.x** – programming language
-- **Selenium WebDriver** – browser automation
-- **Pytest** – testing framework
-- **pytest-html** – HTML test reports
-- **pytest-xdist** – optional parallel test execution
-- **pytest-rerunfailures** – optional rerunning of failed tests
-- **Google Chrome** – browser under test
-- **Visual Studio Code (VS Code)** – development environment
-- **Git and GitHub** – version control and source-code hosting
+| Scope | Statements | Covered | Missing | Statement coverage |
+| --- | ---: | ---: | ---: | ---: |
+| Application pages (`pages/`) | 415 | 394 | 21 | 94.94% |
+| Test scripts (`tests/`) | 410 | 399 | 11 | 97.32% |
+| **Combined** | **825** | **793** | **32** | **96.12%** |
 
-## 4. Prerequisites
+The coverage report itself (`reports/coverage/index.html`) is not included in this project, so these figures cannot be checked from the upload. Run `pytest` to generate a fresh report, which lists the missing line numbers for each file.
 
-Before setting up the project, install:
+An earlier version of this README reported 801 statements at 97 percent. That figure does not match the CSV and has been removed.
 
-- Python 3.x
-- Google Chrome
-- Visual Studio Code
-- The Python extension for VS Code
-- pip (Python package installer)
-
-## 5. Project Structure
-
-The project is organized as follows:
+## Project structure
 
 ```text
-SauceDemo_Automation_Project/
-|
-|-- config/
-|   `-- config.py
-|
-|-- pages/
-|   |-- components/
-|   |   |-- footer.py
-|   |   |-- shopping_cart.py
-|   |   `-- side_menu.py
-|   |-- base_page.py
-|   |-- cart_page.py         # Stub (in progress)
-|   |-- checkout_page.py     # Stub (in progress)
-|   |-- complete_page.py     # Stub (in progress)
-|   |-- inventory_page.py
-|   |-- login_page.py
-|   `-- overview_page.py     # Stub (in progress)
-|
-|-- tests/
-|   |-- test_cart.py         # Stub (in progress)
-|   |-- test_checkout.py     # Stub (in progress)
-|   |-- test_complete.py     # Stub (in progress)
-|   |-- test_inventory.py    # Stub (in progress)
-|   |-- test_login.py
-|   |-- test_logout.py       # Stub (in progress)
-|   |-- test_navigation.py
-|   `-- test_order.py        # Stub (in progress)
-|
-|-- utilities/
-|   |-- helpers.py
-|   `-- screenshot.py
-|
-|-- reports/                 # Generated HTML test reports
-|-- screenshots/             # Failure screenshot evidence
-|
-|-- conftest.py              # Shared Pytest fixtures and hooks
-|-- pytest.ini               # Pytest configuration
-|-- requirements.txt         # Project dependencies
-|-- README.md                # Project documentation
-`-- .gitignore               # Files and folders excluded from Git
+config/                 URLs, accounts, product data, timeouts
+pages/                  Page objects: login, inventory, cart, checkout, overview
+pages/components/       Header cart, side menu, footer
+tests/                  Eight test modules, 114 cases
+utilities/              Price arithmetic and screenshot file names
+reports/                Generated HTML execution and coverage reports
+screenshots/            Failure and expected-failure screenshots, by module
+conftest.py             Browser fixtures, page fixtures and reporting hooks
+pytest.ini              Default pytest options and markers
+requirements.txt        Python dependencies
 ```
 
-The stubbed page and test files will be populated as the remaining modules are implemented.
+| Module | Covers | Cases |
+| --- | --- | ---: |
+| test_login.py | Sign-in, validation, locked account, special users | 14 |
+| test_inventory.py | Product list, prices, add and remove, sorting, product details | 37 |
+| test_navigation.py | Header cart, footer, side menu, Dynamic Catalog | 21 |
+| test_cart.py | Shopping cart contents and actions | 13 |
+| test_checkout.py | Checkout information form and overview totals | 15 |
+| test_overview.py | Checkout overview page | 6 |
+| test_order.py | Order completion | 3 |
+| test_logout.py | Logout and protected pages | 5 |
 
-## 6. Setup in Visual Studio Code
+## Setup
 
-1. Open VS Code.
-2. Select **File > Open Folder** and open the project root folder.
-3. Open the integrated terminal using **Terminal > New Terminal**.
-4. Create a virtual environment:
+You need Python 3 and Google Chrome. Firefox is optional. The recorded run used Python 3.15.2 on Windows 11.
 
-   ```powershell
-   py -m venv .venv
-   ```
+From the project folder in PowerShell:
 
-5. Activate the virtual environment in PowerShell:
-
-   ```powershell
-   .\.venv\Scripts\Activate.ps1
-   ```
-
-6. Install the project dependencies:
-
-   ```powershell
-   python -m pip install -r requirements.txt
-   ```
-
-7. In VS Code, open the Command Palette with `Ctrl + Shift + P`, select **Python: Select Interpreter**, and choose the interpreter inside `.venv` (usually `.venv\Scripts\python.exe`).
-
-If the virtual environment already exists, you can activate it and install the dependencies without creating it again.
-
-## 7. Running the Tests
-
-Run all currently available tests:
-
-```bash
-pytest
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-Run only a specific test module (e.g., login or navigation tests):
+On macOS or Linux, use `python3 -m venv .venv` and `source .venv/bin/activate`.
 
-```bash
-pytest tests/test_login.py
-pytest tests/test_navigation.py
+Selenium locates or obtains a driver that matches your installed browser. You do not need to download a driver manually.
+
+## Running tests
+
+```powershell
+pytest                                              # full suite
+pytest tests/test_cart.py                           # one module
+pytest tests/test_cart.py::test_TC_CART_004_remove_product_from_cart
+pytest -m regression                                # regression group
+pytest -m refresh                                   # browser refresh tests
+pytest --browser firefox                            # Firefox instead of Chrome
+pytest tests/test_login.py --slow 0.5               # pause after each action
+pytest --html=reports/custom.html                   # named report file
 ```
 
-Show a detailed test summary, including extra report information:
+The suite runs two tests in parallel (`-n 2`). A test that fails with a timeout, stale element or intercepted click is rerun once. Assertion failures are not rerun.
 
-```bash
-pytest -v -ra
-```
+Browsers run headless on every run because `pytest.ini` includes `--headless` in its default options. The command line cannot turn this off. To watch the browser, change `addopts` in `pytest.ini` or override it for one run (`pytest -o addopts=""`, then add back the options you need).
 
-Run tests with a half-second demonstration pause after supported browser actions:
+## Reports and screenshots
 
-```bash
-pytest --slow 0.5
-```
+Each run writes:
 
-The `--slow` option is intended for demonstrations. By default, the framework does not add these demonstration pauses.
+- `reports/<name>_<timestamp>.html`: a self-contained HTML execution report. The name is `all` for a full run, or the module name for a single module.
+- `reports/coverage/index.html`: a statement coverage report for `pages/` and `tests/`.
+- `screenshots/<module>/`: a screenshot for each failure and each expected failure. These are also embedded in the execution report.
 
-## 8. HTML Test Reports
+The coverage report is not included in this project. Run `pytest` to create it. Coverage shows which statements ran. It does not show whether the assertions were meaningful.
 
-The project is configured to generate a self-contained HTML report. When tests are run without a manually specified report path, `conftest.py` assigns a report filename in the `reports/` folder using the test file name (or `all` when running the full test suite) and a timestamp.
+## Deliverables in this project
 
-To specify a report filename manually, run:
+- `SauceDemo_Automation_Project.zip` contents (this folder): code, configuration and the latest execution report.
+- Companion documents, prepared separately: Software Requirements Specification, Test Plan, Technical Documentation and User Manual.
 
-```bash
-pytest --html=reports/test_report.html
-```
+## Configuration
 
-Make sure the `reports/` folder exists before running the tests. After execution, open the generated `.html` file in a web browser to view the report.
+Edit `config/config.py` to change URLs, accounts, product data, checkout test data or timeouts. Browser fixtures and reporting are in `conftest.py`. Default pytest options are in `pytest.ini`.
 
-## 9. Screenshots
+Accounts use the shared password `secret_sauce`. These are public demonstration accounts. Do not reuse this pattern for any system that is not a public demonstration. Consider reading the password from an environment variable.
 
-The project includes unique screenshot filename generation in `utilities/screenshot.py`. When a test fails during the `setup` or `call` phase and uses the `driver` fixture, the `pytest_runtest_makereport` hook in `conftest.py` automatically captures a screenshot and saves it under `screenshots/<module>/` (for example, `screenshots/login/` or `screenshots/navigation/`).
+## Known issues
 
-## 10. Current Test Coverage
-
-The **login module** (`tests/test_login.py`) currently contains 14 test cases (`TC-LOGIN-001` to `TC-LOGIN-014`):
-
-- Login with valid credentials
-- Login with an invalid username, invalid password, empty username, empty password, both fields empty, and locked-out account (parametrized)
-- Closing the login error message
-- Password field masking
-- Login with special SauceDemo accounts (`problem_user`, `performance_glitch_user`, `error_user`, `visual_user`) (parametrized)
-- Browser back and forward navigation after login
-
-The **navigation and shared components module** (`tests/test_navigation.py`) currently contains test coverage (`TC-NAV-001` to `TC-NAV-022`) for:
-
-- Shopping cart icon visibility, clickability, navigation, empty-badge state, and item count badge
-- Footer visibility, copyright text, and social links (X, Facebook, LinkedIn)
-- Side menu open/close, menu link visibility/clickability, `All Items`, `About`, `Reset App State`, `Dynamic Catalog` submenu links, cart-page menu availability, and state after page refresh
-
-Additional test cases are planned for the remaining modules (currently empty stubs):
-
-- Product inventory (`tests/test_inventory.py`)
-- Shopping cart (`tests/test_cart.py`)
-- Checkout information and overview (`tests/test_checkout.py`)
-- Order completion (`tests/test_order.py`)
-- Logout and access control after logout (`tests/test_logout.py`)
-
-The project brief specifies a target of at least 50 automated test cases. The test suite currently has 36 implemented test cases and is being expanded toward the required coverage.
-
-## 11. Configuration
-
-Application URLs, test account credentials, and the Selenium wait timeout are stored in `config/config.py` so they can be reused by page classes and tests.
-
-Pytest settings, including test discovery patterns and default command-line options, are stored in `pytest.ini`. Shared browser and page fixtures are defined in `conftest.py`.
-
-## 12. Test Documentation and Deliverables
-
-As the project progresses, the documentation and deliverables will include test cases, execution reports, screenshot evidence, and defect reports. These should reflect actual test execution results and verified application behavior.
+- `requirements.txt` does not pin versions. Record the installed versions with each run.
+- `__pycache__` folders are generated files. Exclude them from version control.
+- `--headless` is enabled through `pytest.ini`, so a visible browser needs a configuration change (see Running tests).

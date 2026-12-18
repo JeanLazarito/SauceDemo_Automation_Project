@@ -1,3 +1,5 @@
+import pytest
+
 from config.config import (
     CHECKOUT_COMPLETE_URL,
     FIRST_NAME,
@@ -68,6 +70,7 @@ def test_TC_OVR_005_cancel_overview_returns_to_inventory(overview_page):
     )
 
 
+@pytest.mark.regression
 def test_TC_OVR_006_finish_order_completes_checkout(overview_page):
     overview_page.finish()
 

@@ -1,5 +1,5 @@
-from selenium.webdriver.common.by import By
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -46,16 +46,19 @@ class InventoryPage(BasePage):
     def _click_and_confirm(self, click_locator, expected_locator, attempts=2):
         for _ in range(attempts):
             # A slow earlier click may already have worked; don't click again.
-            if self.driver.find_elements(*expected_locator):
+            if self.is_present(expected_locator):
                 return
             self.click(click_locator)
             try:
-                WebDriverWait(self.driver, 2).until(
+                WebDriverWait(self.driver, 5).until(
                     EC.visibility_of_element_located(expected_locator)
                 )
                 return
             except TimeoutException:
                 continue
+        raise TimeoutException(
+            f"Cart action was not confirmed. Expected element: {expected_locator}"
+        )
 
     def add_to_cart(self, product_name):
         self._click_and_confirm(
@@ -117,9 +120,6 @@ class InventoryPage(BasePage):
         self.click(self.BACK_TO_PRODUCTS_BTN)
 
     def get_product_image_sources(self):
-        sources = []
-
-        for image in self.find_elements(self.INVENTORY_ITEM_IMGS):
-            sources.append(image.get_attribute("src"))
-
-        return sources
+        return [
+            image.get_attribute("src") for image in self.find_elements(self.INVENTORY_ITEM_IMGS)
+        ]

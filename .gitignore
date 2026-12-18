@@ -9,6 +9,11 @@ __pycache__/
 # Pytest cache
 .pytest_cache/
 
+# Coverage data and generated HTML report
+.coverage
+.coverage.*
+reports/coverage/
+
 # PyCharm settings
 .idea/
 *.iml

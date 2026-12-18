@@ -21,6 +21,7 @@ INVALID_LOGINS = [
     pytest.param("", "", "Username is required", id="TC-LOGIN-007-both-empty"),
 ]
 
+@pytest.mark.regression
 def test_TC_LOGIN_001_valid_login(login_page):
     login_page.login(STANDARD_USER, PASSWORD)
 

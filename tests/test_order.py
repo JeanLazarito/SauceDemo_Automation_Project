@@ -1,6 +1,9 @@
+import pytest
+
 from config.config import CHECKOUT_COMPLETE_URL, INVENTORY_URL
 
 
+@pytest.mark.regression
 def test_TC_ORD_001_complete_successful_transaction(completed_order_page):
     assert completed_order_page.wait_for_url(CHECKOUT_COMPLETE_URL), (
         "Order confirmation URL did not load."

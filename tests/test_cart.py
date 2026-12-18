@@ -13,7 +13,14 @@ from config.config import (
 from pages.cart_page import CartPage
 
 
-def test_TC_CART_001_open_shopping_cart(inventory_page):
+def _open_cart(inventory, *products):
+    for product in products:
+        inventory.add_to_cart(product)
+    inventory.cart.open_cart()
+    return CartPage(inventory.driver)
+
+
+def test_TC_CART_001_open_shopping_cart(inventory_page, cart_page):
     inventory_page.cart.open_cart()
 
     cart = CartPage(inventory_page.driver)
@@ -25,10 +32,7 @@ def test_TC_CART_001_open_shopping_cart(inventory_page):
 
 
 def test_TC_CART_002_verify_selected_product(inventory_page):
-    inventory_page.add_to_cart(PRODUCTS[0])
-    inventory_page.cart.open_cart()
-
-    cart = CartPage(inventory_page.driver)
+    cart = _open_cart(inventory_page, PRODUCTS[0])
     assert cart.get_item_names() == [PRODUCTS[0]], (
         "Selected product is missing or incorrect in cart."
     )
@@ -36,22 +40,14 @@ def test_TC_CART_002_verify_selected_product(inventory_page):
 
 def test_TC_CART_003_verify_product_price_and_quantity(inventory_page):
     expected_price = inventory_page.get_product_prices()[0]
-    inventory_page.add_to_cart(PRODUCTS[0])
-    inventory_page.cart.open_cart()
-
-    cart = CartPage(inventory_page.driver)
+    cart = _open_cart(inventory_page, PRODUCTS[0])
     assert cart.get_item_prices() == [expected_price], (
         "Cart item price does not match inventory price."
     )
     assert cart.get_item_quantities() == [1], "Cart item quantity should be 1."
 
-
 def test_TC_CART_004_remove_product_from_cart(inventory_page):
-    inventory_page.add_to_cart(PRODUCTS[0])
-    inventory_page.add_to_cart(PRODUCTS[1])
-    inventory_page.cart.open_cart()
-
-    cart = CartPage(inventory_page.driver)
+    cart = _open_cart(inventory_page, *PRODUCTS[:2])
     cart.remove_item(PRODUCTS[0])
 
     assert cart.get_item_names() == [PRODUCTS[1]], (
@@ -61,11 +57,7 @@ def test_TC_CART_004_remove_product_from_cart(inventory_page):
 
 
 def test_TC_CART_005_remove_all_products(inventory_page):
-    inventory_page.add_to_cart(PRODUCTS[0])
-    inventory_page.add_to_cart(PRODUCTS[1])
-    inventory_page.cart.open_cart()
-
-    cart = CartPage(inventory_page.driver)
+    cart = _open_cart(inventory_page, *PRODUCTS[:2])
     cart.remove_all_items()
 
     assert cart.get_item_count() == 0, "Cart should be empty after removing all items."
@@ -80,11 +72,9 @@ def test_TC_CART_006_continue_shopping(cart_page):
     )
 
 
+@pytest.mark.regression
 def test_TC_CART_007_proceed_to_checkout(inventory_page):
-    inventory_page.add_to_cart(PRODUCTS[0])
-    inventory_page.cart.open_cart()
-
-    cart = CartPage(inventory_page.driver)
+    cart = _open_cart(inventory_page, PRODUCTS[0])
     cart.checkout()
 
     assert cart.wait_for_url(CHECKOUT_STEP_ONE_URL), (
@@ -95,21 +85,29 @@ def test_TC_CART_008_empty_cart_shows_no_items(cart_page):
     assert cart_page.get_item_count() == 0, "New cart should contain 0 items."
     assert cart_page.cart.get_cart_count() == 0, "Empty cart should have no badge count."
 
+
+def test_TC_CART_009_verify_selected_product_is_displayed_in_cart(inventory_page):
+    cart = _open_cart(inventory_page, PRODUCTS[0])
+    assert cart.get_item_names() == [PRODUCTS[0]], (
+        "Selected product should be displayed in the cart."
+    )
+    assert cart.get_item_quantities() == [1], (
+        "Selected product quantity should be 1."
+    )
+
+
 @pytest.mark.parametrize(
     "username",
     [
-        pytest.param(PROBLEM_USER, id="TC-PROD-009-problem-user"),
-        pytest.param(ERROR_USER, id="TC-PROD-010-error-user"),
-        pytest.param(VISUAL_USER, id="TC-PROD-011-visual-user"),
-        pytest.param(PERFORMANCE_GLITCH_USER, id="TC-PROD-012-performance-glitch-user"),
+        pytest.param(PROBLEM_USER, id="TC-CART-010-problem-user"),
+        pytest.param(ERROR_USER, id="TC-CART-011-error-user"),
+        pytest.param(VISUAL_USER, id="TC-CART-012-visual-user"),
+        pytest.param(PERFORMANCE_GLITCH_USER, id="TC-CART-013-performance-glitch-user"),
     ],
 )
 def test_special_selected_product(open_inventory, username):
     inventory = open_inventory(username)
-    inventory.add_to_cart(PRODUCTS[0])
-    inventory.cart.open_cart()
-
-    cart = CartPage(inventory.driver)
+    cart = _open_cart(inventory, PRODUCTS[0])
 
     assert cart.get_item_names() == [PRODUCTS[0]], (
         "Cart does not contain the selected product."

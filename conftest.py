@@ -1,13 +1,17 @@
+import base64
 from datetime import datetime
+from html import escape
 from pathlib import Path
 
 import pytest
+from pytest_html import extras
 from selenium import webdriver
 
 from config.config import (
     BASE_URL,
     CART_URL,
     CHECKOUT_COMPLETE_URL,
+    CHECKOUT_PAGE_TIMEOUT,
     CHECKOUT_STEP_ONE_URL,
     CHECKOUT_STEP_TWO_URL,
     ERROR_USER,
@@ -36,6 +40,13 @@ def pytest_addoption(parser):
         default="0",
         help="Seconds to pause after each action (demo mode)",
     )
+    parser.addoption("--browser", action="store", default="chrome")
+    parser.addoption(
+        "--headless",
+        action="store_true",
+        default=False,
+        help="Run browser in headless mode",
+    )
 
 
 def pytest_configure(config):
@@ -55,12 +66,15 @@ def pytest_configure(config):
     )
 
 
-@pytest.hookimpl(hookwrapper=True)
+@pytest.hookimpl(hookwrapper=True, tryfirst=True)
 def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
 
-    if report.when in ("setup", "call") and report.failed:
+    expected_failure = (
+        report.when == "call" and report.skipped and hasattr(report, "wasxfail")
+    )
+    if report.when in ("setup", "call") and (report.failed or expected_failure):
         driver = item.funcargs.get("driver")
 
         if driver:
@@ -70,19 +84,46 @@ def pytest_runtest_makereport(item, call):
             filename = generate_screenshot_name(item.name)
             folder.mkdir(parents=True, exist_ok=True)
 
-            driver.save_screenshot(str(folder / filename))
+            screenshot_path = folder / filename
+            driver.save_screenshot(str(screenshot_path))
 
+            # Embed the failure image in pytest-html so it remains visible in
+            # self-contained reports without relying on a separate file path.
+            image_data = base64.b64encode(screenshot_path.read_bytes()).decode("ascii")
+            report.extras = getattr(report, "extras", [])
+            label = escape(f"Failure screenshot: {item.name}", quote=True)
+            report.extras.append(
+                extras.html(
+                    f'<div>{label}</div><img alt="{label}" '
+                    f'src="data:image/png;base64,{image_data}">'
+                )
+            )
 
 @pytest.fixture
 def driver(request):
-    driver = webdriver.Chrome()
-    driver.maximize_window()
+    browser = request.config.getoption("--browser")
+    headless = request.config.getoption("--headless")
+
+    if browser == "firefox":
+        options = webdriver.FirefoxOptions()
+        if headless:
+            options.add_argument("--headless")
+        driver = webdriver.Firefox(options=options)
+    else:
+        options = webdriver.ChromeOptions()
+        if headless:
+            options.add_argument("--headless=new")
+            options.add_argument("--window-size=1920,1080")
+        driver = webdriver.Chrome(options=options)
+
+    if not headless:
+        driver.maximize_window()
+    else:
+        driver.set_window_size(1920, 1080)
+
     driver.demo_delay = float(request.config.getoption("--slow"))
-
     yield driver
-
     driver.quit()
-
 
 @pytest.fixture
 def login_page(driver):
@@ -157,7 +198,7 @@ def checkout_page(inventory_page):
     CartPage(inventory_page.driver).checkout()
 
     page = CheckoutPage(inventory_page.driver)
-    assert page.wait_for_url(CHECKOUT_STEP_ONE_URL), (
+    assert page.wait_for_url(CHECKOUT_STEP_ONE_URL, timeout=CHECKOUT_PAGE_TIMEOUT), (
         "Checkout information page failed to load."
     )
 

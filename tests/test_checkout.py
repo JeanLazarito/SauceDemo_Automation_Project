@@ -6,7 +6,13 @@ from config.config import (
     FIRST_NAME,
     LAST_NAME,
     POSTAL_CODE,
+    PRODUCTS,
+    TAX_RATE,
 )
+from pages.cart_page import CartPage
+from pages.checkout_page import CheckoutPage
+from pages.overview_page import OverviewPage
+from utilities.helpers import calculate_subtotal, calculate_total
 
 BLANK = "   "
 LONG = "a" * 256
@@ -37,6 +43,7 @@ INVALID_CHECKOUT_INPUTS = [
 ]
 
 
+@pytest.mark.regression
 def test_TC_CHK_001_submit_valid_customer_info(checkout_page):
     checkout_page.submit_customer_info(FIRST_NAME, LAST_NAME, POSTAL_CODE)
 
@@ -93,7 +100,6 @@ def test_TC_CHK_008_close_checkout_error_message(checkout_page):
 ])
 def test_whitespace_only_input(checkout_page, first, last, postal, expected):
     checkout_page.submit_customer_info(first, last, postal)
-    checkout_page.click_continue()
 
     assert checkout_page.is_displayed(checkout_page.ERROR_MSG), "Whitespace-only input was accepted."
     assert expected in checkout_page.get_error_message()
@@ -106,6 +112,34 @@ def test_whitespace_only_input(checkout_page, first, last, postal, expected):
 ])
 def test_boundary_input_accepted(checkout_page, first, last, postal):
     checkout_page.submit_customer_info(first, last, postal)
-    checkout_page.click_continue()
 
     assert checkout_page.wait_for_url(CHECKOUT_STEP_TWO_URL), "Valid boundary input was not accepted."
+
+
+
+def test_TC_CHK_015_overview_totals_multiple_products(inventory_page):
+    for product in PRODUCTS[:3]:
+        inventory_page.add_to_cart(product)
+
+    inventory_page.cart.open_cart()
+    CartPage(inventory_page.driver).checkout()
+    CheckoutPage(inventory_page.driver).submit_customer_info(
+        FIRST_NAME, LAST_NAME, POSTAL_CODE
+    )
+
+    overview = OverviewPage(inventory_page.driver)
+    assert overview.wait_for_url(CHECKOUT_STEP_TWO_URL), "Overview page did not load."
+
+    item_prices = overview.get_item_prices()
+    subtotal = overview.get_subtotal()
+    tax = overview.get_tax()
+    total = overview.get_total()
+
+    assert len(item_prices) == 3, "Overview should list the 3 selected products."
+    assert subtotal == round(calculate_subtotal(item_prices), 2), (
+        "Subtotal does not equal the sum of the item prices."
+    )
+    assert tax == round(subtotal * TAX_RATE, 2), "Tax is not 8% of the subtotal."
+    assert total == calculate_total(subtotal, tax), (
+        "Total does not equal subtotal plus tax."
+    )
