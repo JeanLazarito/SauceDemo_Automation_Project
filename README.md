@@ -113,9 +113,3 @@ The coverage report is not included in this project. Run `pytest` to create it. 
 Edit `config/config.py` to change URLs, accounts, product data, checkout test data or timeouts. Browser fixtures and reporting are in `conftest.py`. Default pytest options are in `pytest.ini`.
 
 Accounts use the shared password `secret_sauce`. These are public demonstration accounts. Do not reuse this pattern for any system that is not a public demonstration. Consider reading the password from an environment variable.
-
-## Known issues
-
-- `requirements.txt` does not pin versions. Record the installed versions with each run.
-- `__pycache__` folders are generated files. Exclude them from version control.
-- `--headless` is enabled through `pytest.ini`, so a visible browser needs a configuration change (see Running tests).
